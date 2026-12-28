@@ -1,0 +1,43 @@
+{
+  "benchmark": "crash-recovery-and-duplicate-tool-calls",
+  "python_version": "3.14.7",
+  "naive_retry": {
+    "mode": "naive_retry",
+    "runs": 100,
+    "steps_per_run": 5,
+    "crash_after_step": 3,
+    "total_tool_calls": 800,
+    "duplicate_side_effects": 300,
+    "duplicate_rate_pct": 37.5,
+    "total_tokens": 800000,
+    "total_cost_usd": 8.0,
+    "avg_tokens_per_run": 8000.0,
+    "avg_cost_per_run_usd": 0.08,
+    "p50_ms": 0.002,
+    "p95_ms": 0.002
+  },
+  "durable_a2a_runtime": {
+    "mode": "durable_a2a_runtime",
+    "runs": 100,
+    "steps_per_run": 5,
+    "crash_after_step": 3,
+    "total_tool_calls": 500,
+    "duplicate_side_effects": 0,
+    "duplicate_rate_pct": 0.0,
+    "reused_checkpoints": 300,
+    "total_tokens": 500000,
+    "total_cost_usd": 5.0,
+    "avg_tokens_per_run": 5000.0,
+    "avg_cost_per_run_usd": 0.05,
+    "audit_chains_verified": 100,
+    "p50_ms": 80.061,
+    "p95_ms": 97.119
+  },
+  "subprocess_crash_check": {
+    "phase1_exit_code": 137,
+    "phase2_exit_code": 0,
+    "unique_effects": 5,
+    "total_invocations": 5,
+    "duplicate_side_effects": 0
+  }
+}

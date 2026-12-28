@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "durable-a2a-mcp-runtime"
+version = "0.1.0"
+description = "Lightweight SQLite-WAL durable A2A and MCP execution runtime with idempotency keys, HITL pause/resume, circuit breakers, FinOps budget caps, and hash-chained JSONL audit trails."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+authors = [
+  { name = "Ahmed El Badaoui", email = "ahmedkof2@gmail.com" },
+]
+keywords = [
+  "a2a-protocol",
+  "model-context-protocol",
+  "mcp",
+  "ai-agents",
+  "durable-execution",
+  "agent-orchestration",
+  "finops",
+  "sqlite-wal",
+  "hitl",
+  "audit-log",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Software Development :: Libraries :: Application Frameworks",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "bandit>=1.7",
+]
+
+[project.scripts]
+durable-a2a-demo = "durable_a2a.demo:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q"

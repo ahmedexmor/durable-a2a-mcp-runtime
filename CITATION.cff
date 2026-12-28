@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+title: "durable-a2a-mcp-runtime: SQLite-WAL Durable Execution Runtime for A2A and MCP Agents"
+message: "If you use this software in research or production systems, please cite it as below."
+type: software
+authors:
+  - given-names: Ahmed
+    family-names: El Badaoui
+    email: ahmedkof2@gmail.com
+    orcid: "https://orcid.org/0009-0006-0365-4589"
+    affiliation: "LAVETE Lab, FST Settat, Universite Hassan 1er"
+license: Apache-2.0
+version: 0.1.0
+date-released: "2026-12-28"
+repository-code: "https://github.com/ahmedexmor/durable-a2a-mcp-runtime"
+keywords:
+  - a2a-protocol
+  - model-context-protocol
+  - durable-execution
+  - ai-agents
+  - agent-orchestration
+  - finops
+  - human-in-the-loop
+  - sqlite-wal
