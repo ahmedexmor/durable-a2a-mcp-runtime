@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 390" width="960" height="390" role="img" aria-label="durable-a2a-mcp-runtime CLI demo terminal">
+  <rect width="960" height="390" rx="12" fill="#09090B" stroke="#27272A" stroke-width="1"/>
+  <rect width="960" height="38" rx="12" fill="#18181B"/>
+  <rect y="26" width="960" height="12" fill="#18181B"/>
+  <circle cx="24" cy="19" r="6" fill="#EF4444"/>
+  <circle cx="44" cy="19" r="6" fill="#F59E0B"/>
+  <circle cx="64" cy="19" r="6" fill="#16A34A"/>
+  <text x="480" y="24" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#A1A1AA">durable-a2a-mcp-runtime v0.2.0 -- offline recovery demo</text>
+
+  <g font-family="ui-monospace, Consolas, monospace" font-size="13">
+    <text x="28" y="68" fill="#A855F7">$ python -m durable_a2a.demo</text>
+    <text x="28" y="92" fill="#D4D4D8">Phase 1: {"status": "input_required", "pending": "step-3-deploy"}</text>
+    <text x="28" y="116" fill="#86EFAC">Phase 2: {"status": "completed", "reused_checkpoints": 2, "side_effect_calls": 3, "audit_valid": true}</text>
+
+    <text x="28" y="156" fill="#A855F7">$ python benchmarks/chaos_sweep.py</text>
+    <text x="28" y="180" fill="#71717A">crash_rate | crashed | naive_dups | durable_dups | tokens_saved | p50_ms</text>
+    <text x="28" y="202" fill="#D4D4D8">        0% |    0/40 |          0 |            0 |        0.00% |  65.65</text>
+    <text x="28" y="224" fill="#D4D4D8">       25% |   10/40 |         28 |            0 |       12.28% |  67.27</text>
+    <text x="28" y="246" fill="#D4D4D8">       50% |   19/40 |         50 |            0 |       20.00% |  68.98</text>
+    <text x="28" y="268" fill="#86EFAC">       75% |   28/40 |         77 |            0 |       27.80% |  73.92</text>
+
+    <text x="28" y="308" fill="#A855F7">$ pytest -v &amp;&amp; bandit -q -r src</text>
+    <text x="28" y="332" fill="#86EFAC">15 passed (unit + subprocess exit-137 + Saga LIFO + pricing + CLI)</text>
+    <text x="28" y="356" fill="#FDBA74">bandit: 0 issues, 0 warnings | commit: local Apache-2.0 cleanroom</text>
+  </g>
+</svg>

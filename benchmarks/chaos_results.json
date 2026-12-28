@@ -1,0 +1,54 @@
+{
+  "benchmark": "chaos-crash-rate-sweep",
+  "version": "0.2.0",
+  "rates": [
+    {
+      "crash_rate_pct": 0,
+      "runs": 40,
+      "crashed_runs": 0,
+      "naive_duplicate_effects": 0,
+      "durable_duplicate_effects": 0,
+      "naive_total_tokens": 200000,
+      "durable_total_tokens": 200000,
+      "tokens_saved_pct": 0.0,
+      "checkpoints_reused": 0,
+      "durable_p50_ms": 65.65
+    },
+    {
+      "crash_rate_pct": 25,
+      "runs": 40,
+      "crashed_runs": 10,
+      "naive_duplicate_effects": 28,
+      "durable_duplicate_effects": 0,
+      "naive_total_tokens": 228000,
+      "durable_total_tokens": 200000,
+      "tokens_saved_pct": 12.28,
+      "checkpoints_reused": 28,
+      "durable_p50_ms": 67.27
+    },
+    {
+      "crash_rate_pct": 50,
+      "runs": 40,
+      "crashed_runs": 19,
+      "naive_duplicate_effects": 50,
+      "durable_duplicate_effects": 0,
+      "naive_total_tokens": 250000,
+      "durable_total_tokens": 200000,
+      "tokens_saved_pct": 20.0,
+      "checkpoints_reused": 50,
+      "durable_p50_ms": 68.98
+    },
+    {
+      "crash_rate_pct": 75,
+      "runs": 40,
+      "crashed_runs": 28,
+      "naive_duplicate_effects": 77,
+      "durable_duplicate_effects": 0,
+      "naive_total_tokens": 277000,
+      "durable_total_tokens": 200000,
+      "tokens_saved_pct": 27.8,
+      "checkpoints_reused": 77,
+      "durable_p50_ms": 73.92
+    }
+  ]
+}

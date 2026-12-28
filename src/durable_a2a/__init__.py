@@ -18,7 +18,10 @@ from .models import (
     TaskStatus,
     ToolResult,
 )
+from .orchestrator import MultiAgentA2AOrchestrator, OrchestrationReport
+from .pricing import DEFAULT_RATES, ModelPricingLedger, ModelRate
 from .runtime import DurableA2ARuntime
+from .saga import CompensationRecord, SagaCoordinator, SagaRollbackReport
 from .store import CheckpointStore
 
 __all__ = [
@@ -34,17 +37,25 @@ __all__ = [
     "CheckpointStore",
     "CircuitBreaker",
     "CircuitOpenError",
+    "CompensationRecord",
+    "DEFAULT_RATES",
     "DurableA2ARuntime",
     "ExecutionOutcome",
     "GENESIS_HASH",
     "MCPToolRegistry",
+    "ModelPricingLedger",
+    "ModelRate",
+    "MultiAgentA2AOrchestrator",
+    "OrchestrationReport",
     "RegisteredTool",
     "RetryPolicy",
     "RuntimeErrorBase",
+    "SagaCoordinator",
+    "SagaRollbackReport",
     "StepSpec",
     "StepStatus",
     "TaskStatus",
     "ToolResult",
 ]
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

@@ -1,215 +1,151 @@
-# durable-a2a-mcp-runtime
+<p align="center">
+  <img src="assets/hero-banner.svg" alt="durable-a2a-mcp-runtime hero banner" width="100%" />
+</p>
 
-**Lightweight SQLite-WAL durable execution runtime for A2A and MCP AI agents: step-level idempotency keys, HITL pause/resume across crashes, FinOps token/cost circuit breakers, retry backoff, and tamper-evident SHA-256 hash-chained JSONL audit trails.**
+<p align="center">
+  <img src="assets/badges/tests.svg" alt="tests: 15 pass" />
+  <img src="assets/badges/license.svg" alt="license: Apache-2.0" />
+  <img src="assets/badges/python.svg" alt="python: 3.11+" />
+  <img src="assets/badges/chaos-verified.svg" alt="chaos: 0 dup effects" />
+</p>
 
-[![CI](https://github.com/ahmedexmor/durable-a2a-mcp-runtime/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmedexmor/durable-a2a-mcp-runtime/actions/workflows/ci.yml)
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB.svg)](pyproject.toml)
-[![Zero External Runtime Deps](https://img.shields.io/badge/runtime%20deps-stdlib%20only-059669.svg)](pyproject.toml)
+**Durable AI agent runtime for A2A (agent-to-agent) orchestration and MCP (Model Context Protocol) tool execution.** Built on pure Python stdlib and SQLite WAL (`synchronous=FULL`) for crash-safe checkpoints, idempotency keys, HITL (human-in-the-loop) pause/resume, Saga rollbacks, FinOps model pricing caps, and SHA-256 hash-chained JSONL audit trails.
 
-> **GitHub Topics:** `a2a-protocol` `model-context-protocol` `mcp` `ai-agents` `durable-execution` `agent-orchestration` `finops` `human-in-the-loop` `sqlite-wal` `audit-log` `python`
-
----
-
-## Why This Exists
-
-Most AI agent demos work until the first `SIGKILL`, network timeout, or operator approval wait. When a stateless retry loop restarts from step 1, it **silently re-executes side-effecting MCP tool calls**, burns duplicate LLM tokens, and loses audit provenance.
-
-`durable-a2a-mcp-runtime` fills the production middle layer with **zero external infrastructure** (pure Python stdlib + SQLite `WAL` / `synchronous=FULL`):
-
-| Capability | Guarantee |
-|---|---|
-| **Crash-safe checkpoints** | Every step commits atomically in SQLite WAL (`BEGIN IMMEDIATE` -> `COMMIT`). Surviving process restarts replays completed outputs without re-running tools. |
-| **Step & global idempotency** | `idempotency_effects` ledger prevents duplicate side-effects both within retries and across separate task invocations sharing an idempotency key. |
-| **HITL pause / resume** | High-impact steps transition tasks cleanly to `input_required`, persist state to disk, and resume from the exact checkpoint once approved or abort cleanly if rejected. |
-| **FinOps budget circuit breaker** | Hard caps on `max_tokens`, `max_cost_usd`, and `max_steps` abort execution *before* calling an expensive tool step. |
-| **Retry backoff + breaker** | Bounded exponential backoff (optional deterministic jitter) paired with a per-tool 3-state circuit breaker (`CLOSED` / `OPEN` / `HALF_OPEN`). |
-| **Hash-chained JSONL audit trail** | Append-only SHA-256 hash chain with built-in `verify_chain()` tamper detection. |
+> **SEO Keywords / Topics:** `durable-ai-agent-runtime` `a2a-protocol` `model-context-protocol` `mcp` `agent-orchestration` `human-in-the-loop` `saga-rollback` `sqlite-wal` `crash-recovery` `finops` `audit-log` `python`
 
 ---
 
-## Architecture & Lifecycle
+<p align="center">
+  <img src="assets/demo-terminal.svg" alt="durable-a2a-mcp-runtime CLI demo terminal" width="100%" />
+</p>
 
-```mermaid
-sequenceDiagram
-    participant C as A2A Caller / Orchestrator
-    participant R as DurableA2ARuntime
-    participant S as SQLite WAL CheckpointStore
-    participant G as BudgetGuard & CircuitBreaker
-    participant T as MCP Tool Handler
-    participant A as SHA-256 AuditTrail (JSONL)
-
-    C->>R: run_task(task_id, steps)
-    R->>S: ensure_task + set status=working
-    R->>A: append task_started / task_resumed
-    loop For each StepSpec
-        R->>S: check completed step / idempotency_effects
-        alt Checkpoint exists
-            S-->>R: return cached output (0 tool calls)
-            R->>A: append checkpoint_reused
-        else New step
-            alt requires_approval and pending
-                R->>S: persist status=input_required
-                R->>A: append task_paused_hitl
-                R-->>C: ExecutionOutcome(status=INPUT_REQUIRED)
-            else Approved or ungated
-                R->>G: assert_can_execute(tokens, cost, steps)
-                R->>G: check_allowed(tool_name)
-                R->>T: handler(args, idempotency_key)
-                T-->>R: ToolResult(output, tokens, cost)
-                R->>S: atomic commit (effect + step + budget)
-                R->>A: append step_completed
-            end
-        end
-    end
-    R->>S: set status=completed
-    R-->>C: ExecutionOutcome(status=COMPLETED)
-```
-
----
-
-## Quickstart (Offline, Zero API Keys)
+## 30-Second Quickstart (Offline, Zero API Keys)
 
 ```bash
 git clone https://github.com/ahmedexmor/durable-a2a-mcp-runtime.git
 cd durable-a2a-mcp-runtime
 python -m pip install -e ".[dev]"
 
-# Run the offline HITL + crash-safe restart demo
+# 1. Run HITL pause -> simulated restart -> resume demo
 python -m durable_a2a.demo
 
-# Run the test suite
-pytest -v
+# 2. Run multi-agent Planner -> ToolAgent -> Verifier + Saga LIFO rollback demo
+python examples/multi_agent_saga_demo.py
 
-# Reproduce the crash-recovery benchmark & regenerate chart
-python benchmarks/run_benchmark.py
-
-# Static security scan
-bandit -q -r src
+# 3. Verify tests, static security scan, and chaos crash-rate sweep
+pytest -v && bandit -q -r src
+python benchmarks/chaos_sweep.py
 ```
 
-Minimal Python usage:
+CLI subcommands (`durable-a2a`):
 
-```python
-from durable_a2a import (
-    BudgetPolicy,
-    DurableA2ARuntime,
-    MCPToolRegistry,
-    StepSpec,
-    ToolResult,
-)
-
-registry = MCPToolRegistry()
-registry.register(
-    "lookup_ticket",
-    lambda args, key: ToolResult(output={"ticket": args["id"]}, tokens_used=200, cost_usd=0.002),
-)
-registry.register(
-    "deploy_patch",
-    lambda args, key: ToolResult(output={"deployed": True}, tokens_used=150, cost_usd=0.0015),
-    side_effecting=True,
-)
-
-steps = [
-    StepSpec("s1", "lookup_ticket", {"id": "INC-42"}, idempotency_key="inc42:lookup"),
-    StepSpec(
-        "s2",
-        "deploy_patch",
-        {"id": "INC-42"},
-        idempotency_key="inc42:deploy",
-        requires_approval=True,
-        approval_reason="Production rollout requires SRE sign-off",
-    ),
-]
-
-rt = DurableA2ARuntime(
-    db_path="state/runtime.db",
-    audit_path="state/audit.jsonl",
-    registry=registry,
-    budget=BudgetPolicy(max_tokens=10_000, max_cost_usd=0.25, max_steps=10),
-)
-
-paused = rt.run_task("inc-42", steps)          # status: input_required (pending_step="s2")
-rt.approve_step("inc-42", "s2", reviewer="sre-oncall")
-done = rt.run_task("inc-42", steps)            # status: completed (reused_checkpoints=1)
-valid, count, msg = rt.audit.verify_chain()    # (True, ..., "verified N events")
-rt.close()
+```bash
+durable-a2a inspect      --db state/runtime.db --task-id inc-8842
+durable-a2a approve      --db state/runtime.db --audit state/audit.jsonl --task-id inc-8842 --step-id step-3 --reviewer sre-oncall
+durable-a2a replay       --db state/runtime.db --task-id inc-8842
+durable-a2a verify-audit --audit state/audit.jsonl
+durable-a2a chaos-bench  --runs 40
 ```
 
 ---
 
-## Benchmarks
+## Chaos Crash-Rate Sweep (`0% / 25% / 50% / 75%` Step Kills)
 
-Generated deterministically by `python benchmarks/run_benchmark.py` (Python 3.14.7, Windows, offline, 100 runs, 5 steps per workflow, injected crash immediately after step 3 commits):
+<p align="center">
+  <img src="benchmarks/crash_recovery_benchmark.svg" alt="Chaos crash-rate sweep benchmark chart" width="100%" />
+</p>
 
-| Metric | Naive Retry Loop | `durable-a2a-mcp-runtime` | Delta |
-|---|---:|---:|---:|
-| Total tool calls executed | 800 | 500 | -300 |
-| Duplicate side-effects | 300 | **0** | **-100.0%** |
-| Duplicate call rate | 37.50% | **0.00%** | **-37.50 pp** |
-| Checkpoints reused on resume | 0 | 300 | +300 |
-| Total tokens billed (synthetic) | 800,000 | 500,000 | **-37.5%** |
-| Total cost (synthetic USD) | $8.00 | $5.00 | **-37.5%** |
-| Hash-chained audit trails verified | n/a | 100 / 100 | 100% |
-| p50 run+crash+resume latency (ms) | 0.002 | 80.061 | SQLite WAL + FULL fsync |
-| p95 run+crash+resume latency (ms) | 0.002 | 97.119 | SQLite WAL + FULL fsync |
+Generated deterministically by `python benchmarks/chaos_sweep.py` (`40` runs per crash rate, `5` steps/run, `1,000` tokens/step, offline SQLite WAL `synchronous=FULL`):
 
-Real child-process crash verification (`subprocess.run` launching `benchmarks/_crash_worker.py`):
+| Crash Rate | Runs | Crashed | Naive Dups | Durable Dups | Naive Tokens | Durable Tokens | Tokens Saved | Checkpoints Reused | p50 ms |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `0%` | 40 | 0 | 0 | **0** | 200,000 | 200,000 | 0.00% | 0 | 65.65 |
+| `25%` | 40 | 10 | 28 | **0** | 228,000 | 200,000 | **12.28%** | 28 | 67.27 |
+| `50%` | 40 | 19 | 50 | **0** | 250,000 | 200,000 | **20.00%** | 50 | 68.98 |
+| `75%` | 40 | 28 | 77 | **0** | 277,000 | 200,000 | **27.80%** | 77 | 73.92 |
 
-- Phase 1 exit code (crash after step 3): **`137`**
-- Phase 2 exit code (fresh OS process resume): **`0`**
-- Unique side-effects committed: **`5` / 5**
-- Duplicate side-effects across OS process crash: **`0`**
+Single-point fixed-crash benchmark (`100` runs, deterministic crash after step 3 of 5, `benchmarks/results.json`):
 
-![Crash-Recovery Benchmark](benchmarks/crash_recovery_benchmark.svg)
-
-Full raw artifacts: [`benchmarks/results.json`](benchmarks/results.json) and [`benchmarks/results.md`](benchmarks/results.md).
+- **Duplicate side-effects:** `300` (naive `37.50%`) vs **`0`** (durable `0.00%`)
+- **Synthetic token spend:** `800,000` (`$8.00`) vs **`500,000`** (`$5.00`, **`-37.5%`**)
+- **OS child-process crash test (`benchmarks/_crash_worker.py`):** Phase 1 exit **`137`**, Phase 2 exit **`0`**, `5/5` unique effects, **`0` duplicate side-effects**
 
 ---
 
-## Project Layout
+## How It Compares (Qualitative Architecture Comparison)
 
-```text
-durable-a2a-mcp-runtime/
-  src/durable_a2a/
-    models.py         # A2A task states, step specs, budget policy, exceptions
-    audit.py          # Append-only SHA-256 hash-chained JSONL audit trail
-    guards.py         # BudgetGuard, RetryPolicy, 3-state CircuitBreaker
-    store.py          # SQLite WAL CheckpointStore + idempotency ledger
-    mcp_registry.py   # Lightweight MCP tool registry & manifest exporter
-    runtime.py        # DurableA2ARuntime orchestration & crash-safe resume
-    step_executor.py  # Per-step idempotency, HITL, budget & retry executor
-    demo.py           # Offline end-to-end HITL + restart CLI demo
-  benchmarks/
-    run_benchmark.py  # Reproducible 100-run + subprocess crash benchmark
-    report.py         # SVG chart & Markdown report formatters
-    _crash_worker.py  # Real child process worker for crash verification
-    results.json      # Raw benchmark metrics
-    results.md        # Markdown benchmark report
-    crash_recovery_benchmark.svg
-  tests/
-    test_runtime.py   # 11 offline unit & integration tests
-  .github/workflows/ci.yml
-  CITATION.cff
-  LICENSE
-  NOTICE
-  pyproject.toml
+| Capability | Naive Retry Loop | `durable-a2a-mcp-runtime` | LangGraph Checkpointers | Temporal |
+|---|---|---|---|---|
+| Zero external infra / daemon | Yes | **Yes (stdlib + SQLite WAL)** | Optional SQLite | No (cluster/server) |
+| Global idempotency ledger | No | **Yes (`idempotency_effects`)** | App-managed | Activity-scoped |
+| Built-in HITL `input_required` | No | **Yes (disk-backed)** | Yes (interrupts) | Yes (signals) |
+| Multi-agent Saga LIFO rollback | No | **Yes (`SagaCoordinator`)** | App-managed | Manual saga pattern |
+| Per-model USD pricing ledger | No | **Yes (`ModelPricingLedger`)** | External | External |
+| Tamper-evident SHA-256 audit | No | **Yes (`verify_chain()`)** | External | Event history (no JSONL chain) |
+| Best fit | Prototypes | **Single-node / edge / embedded A2A+MCP** | Stateful LLM graphs | Distributed enterprise fleets |
+
+---
+
+## Architecture (`docs/architecture.md`)
+
+```mermaid
+sequenceDiagram
+    participant P as Planner Agent
+    participant O as MultiAgentA2AOrchestrator
+    participant R as DurableA2ARuntime
+    participant S as SQLite WAL Store
+    participant V as Verifier Agent
+    participant G as SagaCoordinator
+    participant A as SHA-256 AuditTrail
+
+    P->>O: plan(goal) -> [StepSpec...]
+    O->>R: run_task(task_id, steps)
+    loop Each StepSpec
+        R->>S: check checkpoint / idempotency_effects
+        R->>S: BEGIN IMMEDIATE -> commit effect + step + budget -> COMMIT
+        R->>A: append hash-chained event
+    end
+    R-->>O: ExecutionOutcome
+    O->>V: verify(outcome)
+    alt Verification fails
+        O->>G: rollback(completed_steps LIFO)
+        G->>A: append saga_compensated events
+    end
 ```
 
 ---
 
-## License & Citation
+## FAQ
 
-Licensed under the **Apache License 2.0** ([`LICENSE`](LICENSE), [`NOTICE`](NOTICE)).
+**Does `durable-a2a-mcp-runtime` require an OpenAI, Anthropic, or Gemini API key?**  
+No. All tests, demos, examples, and chaos benchmarks run 100% offline with zero external runtime dependencies.
 
-If you reference this repository in technical reports or research, see [`CITATION.cff`](CITATION.cff):
+**How does it survive an OS crash (`kill -9` / `exit 137`) without duplicate side-effects?**  
+SQLite runs in `WAL` mode with `synchronous=FULL`. Each step commits its `idempotency_effects` row, step output, and task budget totals inside one atomic `BEGIN IMMEDIATE ... COMMIT` transaction. On restart, already-committed steps replay from disk without invoking the tool handler again.
 
-- **Author:** Ahmed El Badaoui (`ahmedexmor <ahmedkof2@gmail.com>`)
-- **ORCID:** [0009-0006-0365-4589](https://orcid.org/0009-0006-0365-4589)
-- **Affiliation:** LAVETE Lab, FST Settat, Universite Hassan 1er
+**Is the SQLite backend suitable for multi-node distributed clusters?**  
+v0.2 targets single-node, edge, CI, and embedded agent runtimes. For horizontally scaled workers, implement the same `CheckpointStore` contract on PostgreSQL or pair with a distributed orchestrator.
 
-## Roadmap (v0.2)
+---
 
-- Optional PostgreSQL backend implementing the same `CheckpointStore` contract for multi-node workers.
-- OpenTelemetry GenAI semantic span exporter (console + OTLP / Langfuse compatible).
-- FastAPI HTTP adapter exposing A2A `tasks/send` and `tasks/get` lifecycle endpoints.
+## Verified Agentic AI Engineering Suite
+
+Part of a 6-repo cleanroom portfolio by [Ahmed El Badaoui](https://aelbadaoui.com):
+
+| # | Repository | Domain | Status |
+|---|---|---|---|
+| 1 | `acl-graphrag-bench` | Multi-tenant GraphRAG ACL-leak benchmark & Postgres RLS | Local / Launching |
+| 2 | **`durable-a2a-mcp-runtime`** | **Durable A2A/MCP runtime, Saga rollback, FinOps caps** | **This repo (v0.2.0)** |
+| 3 | `dotnet-mcp-guardrails` | `.NET 8` ASP.NET Core MCP security middleware (OWASP ASI) | Local / Launching |
+| 4 | `agentsec-ci-gate` | OWASP `ASI01-ASI10` CI/CD scanner emitting SARIF 2.1.0 | Local / Launching |
+| 5 | `eu-ai-act-agent-gate` | EU AI Act / ISO 42001 / NIST AI RMF compliance-as-code | Local / Launching |
+| 6 | `sovereign-rag-blueprint` | Air-gapped sovereign LLM + `pgvector` Compose & VRAM CLI | Local / Launching |
+
+---
+
+## License, Security & Citation
+
+- **License:** [Apache License 2.0](LICENSE) ([`NOTICE`](NOTICE))
+- **Security:** See [`SECURITY.md`](SECURITY.md) | **Contributing:** [`CONTRIBUTING.md`](CONTRIBUTING.md) | **Changelog:** [`CHANGELOG.md`](CHANGELOG.md)
+- **Author:** [Ahmed El Badaoui](https://aelbadaoui.com) (`ahmedexmor <ahmedkof2@gmail.com>`, ORCID [`0009-0006-0365-4589`](https://orcid.org/0009-0006-0365-4589))
+- **Citation:** See [`CITATION.cff`](CITATION.cff)
