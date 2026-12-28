@@ -1,5 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 390" width="960" height="390" role="img" aria-label="durable-a2a-mcp-runtime CLI demo terminal">
-  <rect width="960" height="390" rx="12" fill="#09090B" stroke="#27272A" stroke-width="1"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 398" width="960" height="398" role="img" aria-label="durable-a2a-mcp-runtime CLI demo terminal">
+  <title>durable-a2a-mcp-runtime CLI Demo Terminal</title>
+  <defs>
+    <style>
+      .cursor-blink { animation: blink 1.1s steps(1, end) infinite; }
+      @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) { .cursor-blink { animation: none; } }
+    </style>
+  </defs>
+  <rect width="960" height="398" rx="12" fill="#09090B" stroke="#27272A" stroke-width="1"/>
   <rect width="960" height="38" rx="12" fill="#18181B"/>
   <rect y="26" width="960" height="12" fill="#18181B"/>
   <circle cx="24" cy="19" r="6" fill="#EF4444"/>
@@ -22,5 +30,7 @@
     <text x="28" y="308" fill="#A855F7">$ pytest -v &amp;&amp; bandit -q -r src</text>
     <text x="28" y="332" fill="#86EFAC">15 passed (unit + subprocess exit-137 + Saga LIFO + pricing + CLI)</text>
     <text x="28" y="356" fill="#FDBA74">bandit: 0 issues, 0 warnings | commit: local Apache-2.0 cleanroom</text>
+    <text x="28" y="380" fill="#A855F7">$ </text>
+    <rect class="cursor-blink" x="45" y="367" width="8" height="15" fill="#FF5500"/>
   </g>
 </svg>
